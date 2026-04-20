@@ -1,0 +1,17 @@
+include README.md
+include INSTALL.md
+include Makefile
+include pyproject.toml
+
+recursive-include assembler *.py
+recursive-include simulator *.py
+recursive-include scripts rvx-run *.py *.sh
+recursive-include stdlib *
+recursive-include examples *
+recursive-include benchmarks *.s *.py *.md
+recursive-include docs *.md
+
+global-exclude __pycache__
+global-exclude *.pyc
+global-exclude *.pyo
+global-exclude .DS_Store

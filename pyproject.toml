@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "riscv-x"
+version = "0.2.0"
+description = "RISCV-X (v2) assembler, simulator, and runner CLI tools."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "RISCV-X Maintainers", email = "noreply@example.com" },
+]
+maintainers = [
+    { name = "RISCV-X Maintainers", email = "noreply@example.com" },
+]
+keywords = ["riscv", "assembler", "simulator", "isa", "riscv-x"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Assemblers",
+    "Topic :: System :: Emulators",
+]
+
+[project.scripts]
+rvxas = "riscv_x.rvxas:main"
+rvxsim = "riscv_x.rvxsim:main"
+rvx-run = "riscv_x.rvxrun:main"
+
+[project.urls]
+Homepage = "https://example.com/riscv-x"
+Documentation = "https://example.com/riscv-x/docs"
+Source = "https://example.com/riscv-x"
+
+[tool.setuptools.packages.find]
+include = ["riscv_x", "riscv_x.*"]
+exclude = ["assembler*", "simulator*", "scripts*", "benchmarks*", "docs*", "examples*", "stdlib*"]

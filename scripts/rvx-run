@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# rvx-run: one-shot assemble-and-run helper for RISCV-X programs.
+#
+# Usage:
+#   scripts/rvx-run path/to/program.s            # clean stdout, stats to stderr
+#   scripts/rvx-run path/to/program.s --stats    # stats appended to stdout
+#
+# Dependency convention:
+#   If the source file's first non-empty line is
+#       # USES: stdlib/print.s
+#   (optionally with multiple whitespace-separated paths), rvx-run
+#   concatenates those stdlib files in front of the user source before
+#   assembly. Paths are resolved relative to the project root (the
+#   parent directory of this script).
+#
+# The simulator's stdout is forwarded verbatim. The simulator's exit
+# code is forwarded too.
+
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+    echo "usage: $(basename "$0") <program.s> [--stats]" >&2
+    exit 2
+fi
+
+SRC="$1"
+shift
+SHOW_STATS=0
+for arg in "$@"; do
+    case "$arg" in
+        --stats) SHOW_STATS=1 ;;
+        *) echo "unknown flag: $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [[ ! -f "$SRC" ]]; then
+    echo "source not found: $SRC" >&2
+    exit 2
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+ASM="$PROJECT_ROOT/assembler/rvxas.py"
+SIM="$PROJECT_ROOT/simulator/rvxsim.py"
+
+if [[ ! -f "$ASM" || ! -f "$SIM" ]]; then
+    echo "rvx-run: toolchain missing (expected $ASM and $SIM)" >&2
+    exit 2
+fi
+
+# Parse dependencies from the first non-empty source line.
+DEPS=()
+while IFS= read -r line; do
+    # Trim leading whitespace.
+    trimmed="${line#"${line%%[![:space:]]*}"}"
+    if [[ -z "$trimmed" ]]; then
+        continue
+    fi
+    # Match "# USES: dep1 [dep2 ...]" at the first non-empty line only.
+    if [[ "$trimmed" =~ ^#[[:space:]]*USES:[[:space:]]*(.+)$ ]]; then
+        read -ra DEPS <<< "${BASH_REMATCH[1]}"
+    fi
+    break
+done < "$SRC"
+
+TMPDIR_="$(mktemp -d -t rvx-run.XXXXXX)"
+trap 'rm -rf "$TMPDIR_"' EXIT
+
+COMBINED="$TMPDIR_/combined.s"
+: > "$COMBINED"
+for dep in "${DEPS[@]}"; do
+    DEP_PATH="$PROJECT_ROOT/$dep"
+    if [[ ! -f "$DEP_PATH" ]]; then
+        echo "rvx-run: missing dependency: $dep (looked at $DEP_PATH)" >&2
+        exit 2
+    fi
+    cat "$DEP_PATH" >> "$COMBINED"
+    printf '\n' >> "$COMBINED"
+done
+cat "$SRC" >> "$COMBINED"
+
+OBJ="$TMPDIR_/out.rvxb"
+python3 "$ASM" "$COMBINED" -o "$OBJ"
+
+if [[ "$SHOW_STATS" -eq 1 ]]; then
+    # Route stats to stdout, after the program output.
+    python3 "$SIM" "$OBJ" --stats-fd stdout
+else
+    # Route stats to stderr so program stdout is clean.
+    python3 "$SIM" "$OBJ" --stats-fd stderr
+fi

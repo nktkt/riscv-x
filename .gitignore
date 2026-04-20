@@ -1,0 +1,8 @@
+*.rvxb
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.egg-info/
+build/
+dist/
+.venv/
